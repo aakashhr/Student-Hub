@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Exam analytics{% endblock %}
+{% block content %}
+<div class="head-row">
+  <div>
+    <h1>Exam analytics</h1>
+    <p class="sub">Highest, lowest and average marks, grade distribution, pass rates and the link between attendance and CGPA.</p>
+  </div>
+</div>
+<div class="grid g4">
+  <div class="kpi"><div class="l">Highest CGPA</div><div class="v">{{ ov.cgpa.max }}</div><div class="s">{{ ov.topper.name }} ({{ ov.topper.department }})</div></div>
+  <div class="kpi"><div class="l">Lowest CGPA</div><div class="v">{{ ov.cgpa.min }}</div><div class="s">across {{ ov.students }} students</div></div>
+  <div class="kpi"><div class="l">Mean / median</div><div class="v">{{ ov.cgpa.mean }}</div><div class="s">median {{ ov.cgpa.median }} · std dev {{ ov.cgpa.std }}</div></div>
+  <div class="kpi"><div class="l">Students with backlogs</div><div class="v">{{ ov.with_backlogs }}</div><div class="s">at least one mark below 40</div></div>
+</div>
+
+<div class="card mt">
+  <div class="head-row" style="margin-bottom:10px">
+    <h2 style="margin:0">Subject-wise results</h2>
+    <form method="get"><select name="department" onchange="this.form.submit()">
+      {% for c, n in DEPARTMENTS.items() %}<option value="{{ c }}" {{ 'selected' if dept==c }}>{{ c }} – {{ n }}</option>{% endfor %}</select></form>
+  </div>
+  <div class="table-wrap"><table class="t">
+    <tr><th>Subject</th><th class="num">Credits</th><th class="num">Highest</th><th>Highest by</th><th class="num">Lowest</th><th class="num">Average</th><th class="num">Median</th><th class="num">Std dev</th><th class="num">Fail</th><th class="num">Pass %</th></tr>
+    {% for r in subjects %}
+    <tr><td><b>{{ r.subject }}</b></td><td class="num">{{ r.credits }}</td><td class="num win">{{ r.max }}</td><td class="hint">{{ r.highest_by|join(', ') }}</td>
+      <td class="num" style="color:var(--bad)">{{ r.min }}</td><td class="num">{{ r.mean }}</td><td class="num">{{ r.median }}</td><td class="num">{{ r.std }}</td>
+      <td class="num">{{ r.fail }}</td><td class="num">{{ r.pass_rate }}</td></tr>
+    {% endfor %}
+  </table></div>
+  <div id="subj-chart" class="chart mt"></div>
+  <div class="legend"><span><i style="background:#2d5a8e"></i>average</span><span><i style="background:#f2a541"></i>highest</span><span><i style="background:#c0392b"></i>lowest</span></div>
+</div>
+
+<div class="grid g2 mt">
+  <div class="card">
+    <h2>Grade distribution (all subject marks)</h2>
+    <div id="grades" class="chart"></div>
+  </div>
+  <div class="card">
+    <h2>Attendance vs CGPA</h2>
+    <div id="scatter" class="chart"></div>
+    <p class="hint" id="corr"></p>
+  </div>
+</div>
+
+<div class="card mt">
+  <h2>Department comparison (average CGPA)</h2>
+  <div class="bar-list">
+    {% for d in depts|sort(attribute='avg_cgpa', reverse=true) %}
+    <div class="row"><span><span class="badge dept">{{ d.code }}</span></span>
+      <div class="track"><div class="fill" style="width:{{ d.avg_cgpa * 10 }}%"></div></div><b>{{ d.avg_cgpa }}</b></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const subj = {{ subjects|tojson }};
+  groupedBars(document.getElementById('subj-chart'), subj.map(r => r.subject),
+              [{name: 'average', color: '#2d5a8e', values: subj.map(r => r.mean)},
+               {name: 'highest', color: '#f2a541', values: subj.map(r => r.max)},
+               {name: 'lowest', color: '#c0392b', values: subj.map(r => r.min)}], {height: 240, max: 100});
+  const grades = {{ grades.items()|list|tojson }};
+  barChart(document.getElementById('grades'), grades.map(([g, n]) => ({label: g, value: n, bad: g === 'F'})),
+           {height: 230, yLabel: 'Marks awarded'});
+  fetch('/api/stats').then(r => r.json()).then(d => {
+    scatterChart(document.getElementById('scatter'), d.scatter, {height: 230, xLabel: 'Attendance %', yLabel: 'CGPA'});
+    const xs = d.scatter.map(p => p.x), ys = d.scatter.map(p => p.y), n = xs.length;
+    const mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
+    document.getElementById('corr').textContent = `Pearson correlation r = ${(sxy / Math.sqrt(sxx * syy)).toFixed(2)}: students who attend more tend to score higher. Red line = 75% attendance rule.`;
+  });
+</script>
+{% endblock %}

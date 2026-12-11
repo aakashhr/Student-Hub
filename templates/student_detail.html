@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+<div class="head-row">
+  <div class="profile-head">
+    <div class="avatar">{{ s.name.split()[0][0] }}{{ s.name.split()[-1][0] }}</div>
+    <div>
+      <h1>{{ s.name }}</h1>
+      <p class="sub" style="margin:0"><span class="mono">{{ s.roll_no }}</span> · {{ DEPARTMENTS[s.department] }} · Year {{ s.year }}, Section {{ s.section }}</p>
+    </div>
+  </div>
+  <div class="no-print" style="display:flex;gap:8px">
+    <button class="btn ghost" onclick="window.print()">⎙ Print report card</button>
+    <a class="btn ghost" href="{{ url_for('student_edit', roll=s.roll_no) }}">Edit</a>
+    <form method="post" action="{{ url_for('student_delete', roll=s.roll_no) }}" onsubmit="return confirm('Delete {{ s.name }}? You can undo this.')"><button class="btn danger">Delete</button></form>
+  </div>
+</div>
+
+<div class="grid g4">
+  <div class="kpi accent"><div class="l">CGPA</div><div class="v">{{ '%.2f' % s.cgpa }}</div><div class="s">grade {{ s.grade }} · {{ s.percentage }}%</div></div>
+  <div class="kpi"><div class="l">Result</div><div class="v"><span class="badge {{ s.result }}" style="font-size:18px">{{ s.result }}</span></div>
+    <div class="s">{% if s.result == 'DETAINED' %}attendance below {{ MIN_ATTENDANCE }}%{% elif s.backlogs %}{{ s.backlogs|length }} backlog{{ 's' if s.backlogs|length > 1 }}{% else %}all subjects cleared{% endif %}</div></div>
+  <div class="kpi"><div class="l">Rank</div><div class="v">#{{ rank.overall }}</div><div class="s">of {{ rank.of }} · #{{ rank.department }} of {{ rank.department_of }} in {{ s.department }}</div></div>
+  <div class="kpi"><div class="l">Attendance</div><div class="v" style="{{ 'color:var(--bad)' if s.attendance < MIN_ATTENDANCE }}">{{ s.attendance }}%</div><div class="s">minimum {{ MIN_ATTENDANCE }}% to sit exams</div></div>
+</div>
+
+<div class="grid g-wide mt">
+  <div class="card">
+    <h2>Report card</h2>
+    <table class="t">
+      <tr><th>Subject</th><th class="num">Credits</th><th class="num">Marks</th><th class="num">Grade</th><th class="num">Grade points</th><th class="num">Credit × points</th></tr>
+      {% for r in rows %}
+      <tr><td>{{ r.subject }}</td><td class="num">{{ r.credits }}</td>
+        <td class="num" style="{{ 'color:var(--bad);font-weight:700' if r.mark < PASS_MARK }}">{{ r.mark }}</td>
+        <td class="num"><span class="grade {{ r.grade }}">{{ r.grade }}</span></td><td class="num">{{ r.points }}</td><td class="num">{{ r.cp }}</td></tr>
+      {% endfor %}
+      <tr><td><b>Total</b></td><td class="num"><b>{{ credits_total }}</b></td><td class="num"><b>{{ s.total }}</b> / {{ rows|length * 100 }}</td><td></td><td></td><td class="num"><b>{{ points_total }}</b></td></tr>
+    </table>
+    <p class="hint mt">CGPA = Σ(credits × grade points) ÷ Σ credits = {{ points_total }} ÷ {{ credits_total }} = <b>{{ '%.2f' % s.cgpa }}</b>.
+      Grades: O ≥ 90 (10), A+ ≥ 80 (9), A ≥ 70 (8), B+ ≥ 60 (7), B ≥ 50 (6), C ≥ 45 (5), P ≥ 40 (4), F &lt; 40 (0).</p>
+    <div id="marks-chart" class="chart mt"></div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Contact</h2>
+      <dl class="kv">
+        <dt>E-mail</dt><dd>{{ s.email }}</dd>
+        <dt>Phone</dt><dd>{{ s.phone }}</dd>
+        <dt>City</dt><dd>{{ s.city }}</dd>
+        <dt>Gender</dt><dd>{{ s.gender }}</dd>
+        <dt>Date of birth</dt><dd>{{ s.dob }}</dd>
+        <dt>Added</dt><dd>{{ s.created_at.replace('T', ' ') }}</dd>
+        <dt>Last updated</dt><dd>{{ s.updated_at.replace('T', ' ') }}</dd>
+      </dl>
+    </div>
+    <div class="card no-print">
+      <h2>How this record was found</h2>
+      <p class="hint" style="margin-top:0">Hash table lookup of <span class="mono">{{ probe.key }}</span>:</p>
+      <dl class="kv">
+        <dt>Hash value</dt><dd class="mono">{{ probe.hash }}</dd>
+        <dt>Bucket</dt><dd class="mono">{{ probe.bucket }}</dd>
+        <dt>Chain</dt><dd class="mono">{{ probe.chain|join(' → ') }}</dd>
+        <dt>Steps</dt><dd><b>{{ probe.steps }}</b> (a linear search would scan up to {{ total_students }})</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  barChart(document.getElementById('marks-chart'), {{ rows|tojson }}.map(r => ({label: r.subject, value: r.mark, bad: r.mark < 40})),
+           {height: 220, max: 100, yLabel: 'Marks', refLine: 40, refLabel: 'pass mark'});
+</script>
+{% endblock %}

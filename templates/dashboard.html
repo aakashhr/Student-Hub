@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="head-row">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="sub">All student records, results and the latest activity at a glance.</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a class="btn ghost" href="{{ url_for('students') }}">View all students</a>
+    <a class="btn" href="{{ url_for('student_new') }}">＋ Add student</a>
+  </div>
+</div>
+
+<div class="grid g4">
+  <div class="kpi accent"><div class="l">Students</div><div class="v">{{ ov.students }}</div><div class="s">{{ ov.departments }} departments</div></div>
+  <div class="kpi"><div class="l">Average CGPA</div><div class="v">{{ ov.cgpa.mean }}</div><div class="s">highest {{ ov.cgpa.max }} · lowest {{ ov.cgpa.min }}</div></div>
+  <div class="kpi"><div class="l">Pass rate</div><div class="v">{{ ov.pass_rate }}%</div><div class="s">{{ ov.results.FAIL }} fail · {{ ov.results.DETAINED }} detained</div></div>
+  <div class="kpi"><div class="l">Average attendance</div><div class="v">{{ ov.attendance.mean }}%</div><div class="s">{{ ov.low_attendance }} below 75%</div></div>
+</div>
+
+<div class="grid g-wide mt">
+  <div class="card">
+    <h2>CGPA distribution</h2>
+    <div id="hist" class="chart"></div>
+  </div>
+  <div class="card">
+    <h2>Top 5 students <span class="hint">· min-heap top-k</span></h2>
+    <table class="t">
+      {% for rank, s in toppers %}
+      <tr><td><b>#{{ rank }}</b></td>
+          <td><a href="{{ url_for('student_detail', roll=s.roll_no) }}">{{ s.name }}</a><div class="hint">{{ s.roll_no }} · {{ s.department }}</div></td>
+          <td class="num"><b>{{ '%.2f' % s.cgpa }}</b></td></tr>
+      {% endfor %}
+    </table>
+    <a class="btn ghost sm mt" href="{{ url_for('ranklist') }}">Full rank list →</a>
+  </div>
+</div>
+
+<div class="grid g-wide mt">
+  <div class="card">
+    <h2>Departments</h2>
+    <div class="table-wrap"><table class="t">
+      <tr><th>Department</th><th class="num">Students</th><th class="num">Avg CGPA</th><th class="num">Pass %</th><th class="num">Attendance</th><th>Topper</th></tr>
+      {% for d in depts %}
+      <tr><td><span class="badge dept">{{ d.code }}</span><div class="hint">{{ d.name }}</div></td><td class="num">{{ d.students }}</td>
+          <td class="num">{{ d.avg_cgpa }}</td><td class="num">{{ d.pass_rate }}</td><td class="num">{{ d.avg_attendance }}%</td>
+          <td><a href="{{ url_for('student_detail', roll=d.topper_roll) }}">{{ d.topper }}</a></td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Recent activity <span class="hint">· circular queue</span></h2>
+    {% if activity %}
+    <ul class="activity">
+      {% for a in activity %}
+      <li><span class="time">{{ a.time }}</span><span class="tag {{ a.action }}">{{ a.action }}</span>
+        <span><a href="{{ url_for('student_detail', roll=a.roll_no) }}">{{ a.name }}</a> <span class="hint">{{ a.detail }}</span></span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">No changes yet in this session. Add, edit or delete a student and it appears here.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  barChart(document.getElementById('hist'), {{ hist|tojson }}.map(d => ({label: d.bin, value: d.count})),
+           {height: 300, xLabel: 'CGPA band', yLabel: 'Students'});
+</script>
+{% endblock %}

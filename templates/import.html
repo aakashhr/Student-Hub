@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Import / Export{% endblock %}
+{% block content %}
+<div class="head-row">
+  <div>
+    <h1>Import and export</h1>
+    <p class="sub">Move records in and out as CSV files that open in Excel or Google Sheets.</p>
+  </div>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <h2>Export</h2>
+    <p>Download every student, sorted by roll number, with total, percentage, CGPA and result.</p>
+    <a class="btn" href="{{ url_for('export_csv') }}">⇩ Download students.csv</a>
+    <p class="hint mt">On the Students page, “Export CSV” downloads only the students that match your search.</p>
+  </div>
+  <div class="card">
+    <h2>Import</h2>
+    <form method="post" enctype="multipart/form-data">
+      <div class="field"><label>CSV file (same columns as the export)</label><input type="file" name="file" accept=".csv,text/csv"></div>
+      <button class="btn">⇧ Import</button>
+    </form>
+    <p class="hint mt">Every row is validated like the Add form. Rows with a roll number already in the hash table are skipped and listed below.</p>
+  </div>
+</div>
+{% if report %}
+<div class="card mt">
+  <h2>Import report</h2>
+  <p><span class="badge ok">{{ report.added|length }} added</span> <span class="badge bad">{{ report.skipped|length }} skipped</span></p>
+  {% if report.skipped %}
+  <table class="t"><tr><th>Line</th><th>Roll no.</th><th>Reason</th></tr>
+    {% for r in report.skipped[:100] %}<tr><td>{{ r.line }}</td><td class="mono">{{ r.roll_no }}</td><td>{{ r.reason }}</td></tr>{% endfor %}</table>
+  {% endif %}
+</div>
+{% endif %}
+<div class="card mt">
+  <h2>CSV columns</h2>
+  <p class="mono" style="word-break:break-all">roll_no, name, department, year, section, gender, dob, email, phone, city, attendance, subject_1, mark_1, … subject_5, mark_5</p>
+</div>
+{% endblock %}

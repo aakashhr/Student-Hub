@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{% block content %}
+<div class="head-row">
+  <div>
+    <h1>How StudentHub works</h1>
+    <p class="sub">Every record lives in several data structures at once, each chosen for the operation it does best.</p>
+  </div>
+</div>
+<div class="card">
+  <h2>Which data structure does what</h2>
+  <div class="table-wrap"><table class="t cx-table">
+    <tr><th>Data structure</th><th>Used for</th><th>Main operations</th><th>File</th></tr>
+    <tr><td><b>Dynamic array</b></td><td>Master list of all records (display, scans, statistics)</td><td>append O(1)*, access O(1), delete O(n)</td><td>ds/dynamic_array.py</td></tr>
+    <tr><td><b>Hash table + linked lists</b></td><td>Search by roll number, duplicate check on Add</td><td>put / get / remove O(1) average</td><td>ds/hash_table.py, ds/linked_list.py</td></tr>
+    <tr><td><b>AVL tree × 2</b></td><td>CGPA range search, min / max, alphabetical order</td><td>insert / delete / find O(log n), range O(log n + k)</td><td>ds/avl_tree.py</td></tr>
+    <tr><td><b>Trie</b></td><td>Search-as-you-type on names and roll numbers</td><td>prefix lookup O(m), m = prefix length</td><td>ds/trie.py</td></tr>
+    <tr><td><b>Stack × 2</b></td><td>Undo and Redo</td><td>push / pop O(1)</td><td>ds/stack_queue.py</td></tr>
+    <tr><td><b>Circular queue</b></td><td>Recent activity feed (last 25 actions)</td><td>enqueue / dequeue O(1)</td><td>ds/stack_queue.py</td></tr>
+    <tr><td><b>Binary heap</b></td><td>Rank list and toppers (top-k)</td><td>push / pop O(log n), top-k O(n log k)</td><td>ds/heap.py</td></tr>
+    <tr><td><b>Merge, quick, heap, insertion sort</b></td><td>Sorting the student list by any column</td><td>O(n log n), O(n log n) avg, O(n log n), O(n²)</td><td>ds/sorting.py</td></tr>
+    <tr><td><b>Linear and binary search</b></td><td>Comparison with the hash table on the DS Lab page</td><td>O(n), O(log n)</td><td>ds/sorting.py</td></tr>
+  </table></div>
+  <p class="hint">* amortised: the array doubles its capacity when full, so the occasional O(n) copy is spread over many appends.</p>
+</div>
+<div class="grid g2 mt">
+  <div class="card">
+    <h2>What happens when you add a student</h2>
+    <ol>
+      <li>Every field is validated (roll number format, e-mail, 10-digit phone, marks 0–100, attendance).</li>
+      <li>The <b>hash table</b> checks that the roll number is new: O(1).</li>
+      <li>The record is <b>appended to the dynamic array</b>.</li>
+      <li>It is inserted into the <b>hash table</b>, both <b>AVL trees</b> and the <b>trie</b>.</li>
+      <li>The operation is pushed on the <b>undo stack</b> and logged in the <b>circular queue</b>.</li>
+      <li>All records are saved to <span class="mono">data/students.json</span> (atomic write).</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>Grading rules</h2>
+    <table class="t"><tr><th>Marks</th><th>Grade</th><th class="num">Points</th></tr>
+      <tr><td>90–100</td><td>O</td><td class="num">10</td></tr><tr><td>80–89</td><td>A+</td><td class="num">9</td></tr>
+      <tr><td>70–79</td><td>A</td><td class="num">8</td></tr><tr><td>60–69</td><td>B+</td><td class="num">7</td></tr>
+      <tr><td>50–59</td><td>B</td><td class="num">6</td></tr><tr><td>45–49</td><td>C</td><td class="num">5</td></tr>
+      <tr><td>40–44</td><td>P</td><td class="num">4</td></tr><tr><td>below 40</td><td>F (backlog)</td><td class="num">0</td></tr></table>
+    <p class="hint">CGPA = Σ(credits × points) ÷ Σ credits. Result is DETAINED if attendance is below 75%, FAIL if any subject is below 40, otherwise PASS.</p>
+  </div>
+</div>
+<div class="card mt">
+  <h2>REST API</h2>
+  <table class="t cx-table">
+    <tr><th>Endpoint</th><th>What it does</th></tr>
+    <tr><td>GET /api/students?q=&amp;department=&amp;sort=&amp;algo=</td><td>Search, filter and sort students</td></tr>
+    <tr><td>POST /api/students</td><td>Add a student (JSON body)</td></tr>
+    <tr><td>GET / PUT / DELETE /api/students/&lt;roll&gt;</td><td>Read, update or delete one student</td></tr>
+    <tr><td>POST /api/undo, /api/redo</td><td>Undo or redo the last change</td></tr>
+    <tr><td>GET /api/autocomplete?q=</td><td>Trie prefix search</td></tr>
+    <tr><td>GET /api/ranklist?k=10&amp;department=</td><td>Top-k students (heap)</td></tr>
+    <tr><td>GET /api/stats, /api/ds, /api/ds/probe?roll=</td><td>Statistics, data-structure state, hash lookup trace</td></tr>
+  </table>
+</div>
+{% endblock %}

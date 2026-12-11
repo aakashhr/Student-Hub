@@ -1,0 +1,14 @@
+# One-click deploy on Render (free plan): New > Blueprint > select this repo
+services:
+  - type: web
+    name: studenthub
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: STUDENTHUB_SECRET
+        generateValue: true

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;padding:50px">
+  <div class="big">404</div>
+  <h2 class="mt">That student or page does not exist</h2>
+  <p class="hint">The hash table found no record with that roll number. It may have been deleted (try Undo).</p>
+  <a class="btn" href="{{ url_for('students') }}">Back to students</a>
+</div>
+{% endblock %}

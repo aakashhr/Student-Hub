@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Rank list{% endblock %}
+{% block content %}
+<div class="head-row">
+  <div>
+    <h1>Rank list</h1>
+    <p class="sub">Top students by CGPA (ties broken by percentage). Built with a min-heap of size k in O(n log k); equal scores share a rank (1, 2, 2, 4).</p>
+  </div>
+</div>
+<form class="card" method="get">
+  <div class="filters2" style="margin:0">
+    <div><label>Department</label><select name="department"><option value="">All departments</option>
+      {% for c, n in DEPARTMENTS.items() %}<option value="{{ c }}" {{ 'selected' if dept==c }}>{{ c }} – {{ n }}</option>{% endfor %}</select></div>
+    <div><label>Year</label><select name="year"><option value="">All years</option>
+      {% for y in [1,2,3,4] %}<option value="{{ y }}" {{ 'selected' if year==y|string }}>Year {{ y }}</option>{% endfor %}</select></div>
+    <div><label>Show top k</label><input type="number" name="k" min="1" max="500" value="{{ k }}"></div>
+    <div><button class="btn">Show</button></div>
+  </div>
+</form>
+<div class="card mt" style="padding:0">
+  <table class="t">
+    <tr><th>Rank</th><th>Roll no.</th><th>Name</th><th>Dept</th><th>Year</th><th class="num">Total</th><th class="num">%</th><th class="num">CGPA</th><th>Result</th></tr>
+    {% for rank, s in ranked %}
+    <tr>
+      <td>{% if rank <= 3 %}<span class="badge" style="background:{{ ['#f2a541','#c9d3df','#e0b48a'][rank-1] }};color:#16243a">#{{ rank }}</span>{% else %}<b>#{{ rank }}</b>{% endif %}</td>
+      <td class="mono">{{ s.roll_no }}</td>
+      <td><a href="{{ url_for('student_detail', roll=s.roll_no) }}"><b>{{ s.name }}</b></a></td>
+      <td><span class="badge dept">{{ s.department }}</span></td><td>{{ s.year }}</td>
+      <td class="num">{{ s.total }}</td><td class="num">{{ s.percentage }}</td><td class="num"><b>{{ '%.2f' % s.cgpa }}</b></td>
+      <td><span class="badge {{ s.result }}">{{ s.result }}</span></td>
+    </tr>
+    {% else %}<tr><td colspan="9" class="hint" style="text-align:center;padding:30px">No students in this group.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

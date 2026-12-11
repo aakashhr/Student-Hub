@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Data Structures Lab{% endblock %}
+{% block content %}
+<div class="head-row">
+  <div>
+    <h1>Data Structures Lab</h1>
+    <p class="sub">The live state of every data structure behind StudentHub, all written from scratch in <span class="mono">studenthub/ds/</span>. Add, edit or delete a student and watch them change.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Search one roll number three ways</h2>
+  <form method="get" style="display:flex;gap:10px;align-items:end;max-width:520px">
+    <div style="flex:1"><label>Roll number</label><input name="roll" value="{{ roll }}" class="mono" style="text-transform:uppercase"></div>
+    <button class="btn">Compare</button>
+  </form>
+  {% if bench %}
+  <div class="grid g3 mt">
+    <div class="kpi"><div class="l">Linear search · {{ bench.linear.complexity }}</div><div class="v">{{ bench.linear.steps }}</div><div class="s">comparisons · {{ bench.linear.ms }} ms</div></div>
+    <div class="kpi"><div class="l">Binary search · {{ bench.binary.complexity }}</div><div class="v">{{ bench.binary.steps }}</div><div class="s">comparisons on the sorted array · {{ bench.binary.ms }} ms</div></div>
+    <div class="kpi accent"><div class="l">Hash table · {{ bench.hash.complexity }}</div><div class="v">{{ bench.hash.steps }}</div><div class="s">node{{ 's' if bench.hash.steps != 1 }} visited in bucket {{ bench.hash.probe.bucket }} · {{ bench.hash.ms }} ms</div></div>
+  </div>
+  <p class="hint mt">{{ 'Found' if bench.found else 'Not found' }} among {{ bench.n }} records. hash("{{ bench.roll_no }}") = {{ bench.hash.probe.hash }} → {{ bench.hash.probe.hash }} mod {{ st.hash.buckets }} = bucket {{ bench.hash.probe.bucket }}; chain: <span class="mono">{{ bench.hash.probe.chain|join(' → ') or 'empty' }}</span></p>
+  {% endif %}
+</div>
+
+<div class="grid g2 mt">
+  <div class="card ds-card">
+    <h3>Dynamic array <span class="cx">append O(1)* · delete O(n)</span></h3>
+    <p class="hint" style="margin-top:0">Master list of records. Doubles its block when full, halves it when only a quarter is used.</p>
+    <dl class="kv"><dt>Size / capacity</dt><dd><b>{{ st.array.size }}</b> / {{ st.array.capacity }} ({{ (st.array.load * 100)|round(1) }}% used)</dd>
+      <dt>Resizes</dt><dd>{{ st.array.resizes }} · capacities {{ st.array.history|join(' → ') }}</dd>
+      <dt>Elements shifted</dt><dd>{{ st.array.shifts }} (by deletes this session)</dd></dl>
+    <div class="cells">{% for i in range(st.array.capacity) %}<span class="{{ 'on' if i < st.array.size }}"></span>{% endfor %}</div>
+    <div class="legend"><span><i style="background:#2d5a8e"></i>used slot</span><span><i style="background:#e3e8f0"></i>free slot</span></div>
+  </div>
+
+  <div class="card ds-card">
+    <h3>Hash table <span class="cx">search O(1) avg</span></h3>
+    <p class="hint" style="margin-top:0">Roll number → record, separate chaining with linked lists, polynomial hash (base 31), grows at load 0.75.</p>
+    <dl class="kv"><dt>Entries / buckets</dt><dd><b>{{ st.hash.size }}</b> / {{ st.hash.buckets }} · load factor {{ st.hash.load_factor }}</dd>
+      <dt>Used buckets</dt><dd>{{ st.hash.used_buckets }} · longest chain {{ st.hash.longest_chain }} · avg {{ st.hash.avg_chain_used }}</dd>
+      <dt>Collisions</dt><dd>{{ st.hash.collisions }} · resizes {{ st.hash.resizes }}</dd>
+      <dt>Chain lengths</dt><dd>{% for k, v in st.hash.chain_histogram.items() %}{{ v }} buckets of length {{ k }}{{ ', ' if not loop.last }}{% endfor %}</dd></dl>
+    <div class="chains">{% for n in st.hash.bucket_lengths %}<span class="{{ 'zero' if n == 0 }}" style="height:{{ [n * 22, 3]|max }}px" title="bucket {{ loop.index0 }}: {{ n }}"></span>{% endfor %}</div>
+    <div class="hint">chain length of the first {{ st.hash.bucket_lengths|length }} buckets</div>
+  </div>
+
+  <div class="card ds-card">
+    <h3>AVL tree (by CGPA) <span class="cx">insert / delete / range O(log n)</span></h3>
+    <p class="hint" style="margin-top:0">Self-balancing BST keyed by (CGPA, roll number). Powers CGPA range search, min and max.</p>
+    <dl class="kv"><dt>Nodes / height</dt><dd><b>{{ st.avl_cgpa.nodes }}</b> nodes · height <b>{{ st.avl_cgpa.height }}</b> (best possible {{ st.avl_cgpa.min_possible_height }}, AVL bound {{ st.avl_cgpa.avl_height_bound }})</dd>
+      <dt>Rotations</dt><dd>{{ st.avl_cgpa.rotations }} · balanced: <b class="{{ 'win' if st.avl_cgpa.balanced }}">{{ 'yes' if st.avl_cgpa.balanced else 'no' }}</b></dd>
+      <dt>Name index</dt><dd>second AVL tree · height {{ st.avl_name.height }}, {{ st.avl_name.rotations }} rotations</dd></dl>
+    <div id="tree" class="chart"></div>
+    <div class="hint">top 4 levels; label = CGPA, small number = balance factor</div>
+  </div>
+
+  <div class="card ds-card">
+    <h3>Trie (prefix tree) <span class="cx">prefix search O(m)</span></h3>
+    <p class="hint" style="margin-top:0">Every first name, surname and roll number, letter by letter. Try it:</p>
+    <input id="trie-in" placeholder="type a prefix, e.g. pr, sha, 2025ai" autocomplete="off">
+    <div id="trie-out" class="mt hint">Words and matching students appear here.</div>
+    <dl class="kv mt"><dt>Nodes</dt><dd>{{ st.trie.nodes }}</dd><dt>Words stored</dt><dd>{{ st.trie.words }}</dd><dt>First letters</dt><dd>{{ st.trie.first_letters }} branches from the root</dd></dl>
+  </div>
+
+  <div class="card ds-card">
+    <h3>Stacks: Undo and Redo <span class="cx">push / pop O(1)</span></h3>
+    <p class="hint" style="margin-top:0">Each add, update and delete is pushed on the undo stack (limit 50). Undo pops it, reverses it and pushes it on the redo stack.</p>
+    <div class="grid g2">
+      <div><b>Undo stack ({{ st.undo_size }})</b><div class="stack-box mt">{% for op in st.undo %}<div><b>{{ op.op }}</b> {{ op.roll_no }} · {{ op.name }}</div>{% else %}<span class="hint">empty</span>{% endfor %}</div></div>
+      <div><b>Redo stack ({{ st.redo_size }})</b><div class="stack-box mt">{% for op in st.redo %}<div><b>{{ op.op }}</b> {{ op.roll_no }} · {{ op.name }}</div>{% else %}<span class="hint">empty</span>{% endfor %}</div></div>
+    </div>
+    <p class="hint">Top of stack is highlighted.</p>
+  </div>
+
+  <div class="card ds-card">
+    <h3>Circular queue: activity log <span class="cx">enqueue O(1)</span></h3>
+    <p class="hint" style="margin-top:0">Fixed array of {{ st.queue.capacity }} slots. When full, the oldest entry is overwritten; nothing is shifted.</p>
+    <div class="ring">{% for i in range(st.queue.capacity) %}
+      {% set used = (i - st.queue.head) % st.queue.capacity < st.queue.size %}
+      <span class="{{ 'on' if used }} {{ 'head' if i == st.queue.head and st.queue.size }} {{ 'tail' if i == st.queue.tail }}">{{ i }}</span>{% endfor %}</div>
+    <div class="legend mt"><span><i style="background:#eef2f8;outline:2px solid #1e8a5a"></i>head (oldest)</span><span><i style="background:#fff;outline:2px dashed #f2a541"></i>tail (next write)</span><span>size {{ st.queue.size }} · dropped {{ st.queue.dropped }}</span></div>
+    <ul class="activity mt">{% for a in st.activity[:5] %}<li><span class="time">{{ a.time }}</span><span class="tag {{ a.action }}">{{ a.action }}</span>{{ a.name }}</li>{% else %}<li class="hint">No activity yet.</li>{% endfor %}</ul>
+  </div>
+</div>
+
+<div class="card mt">
+  <h2>Sorting algorithms on the current {{ st.array.size }} records (key: CGPA)</h2>
+  <div class="grid g-wide">
+    <table class="t">
+      <tr><th>Algorithm</th><th>Complexity</th><th>Stable</th><th class="num">Comparisons</th><th class="num">Moves</th><th class="num">Time (ms)</th></tr>
+      {% set best = sorts|map(attribute='comparisons')|min %}
+      {% for r in sorts %}
+      <tr><td><b>{{ r.algorithm }}</b></td><td class="mono">{{ r.complexity }}</td><td>{{ 'yes' if r.stable else 'no' }}</td>
+        <td class="num {{ 'win' if r.comparisons == best }}">{{ r.comparisons }}</td><td class="num">{{ r.moves }}</td><td class="num">{{ r.ms }}</td></tr>
+      {% endfor %}
+    </table>
+    <div id="sort-chart" class="chart"></div>
+  </div>
+  <p class="hint">Merge sort is used by default because it is stable: students with equal CGPA keep their roll-number order. The rank list uses a binary min-heap of size k instead (O(n log k)).</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  treeChart(document.getElementById('tree'), {{ st.tree|tojson }});
+  barChart(document.getElementById('sort-chart'), {{ sorts|tojson }}.map(r => ({label: r.algorithm.replace(' sort', ''), value: r.comparisons})),
+           {height: 200, yLabel: 'Comparisons'});
+  const tin = document.getElementById('trie-in'), tout = document.getElementById('trie-out');
+  let tt;
+  tin.addEventListener('input', () => {
+    clearTimeout(tt);
+    tt = setTimeout(() => {
+      if (!tin.value.trim()) { tout.textContent = 'Words and matching students appear here.'; return; }
+      fetch('/api/autocomplete?q=' + encodeURIComponent(tin.value)).then(r => r.json()).then(d => {
+        tout.innerHTML = '<b>Words:</b> ' + (d.words.join(', ') || 'none') + '<br><b>Students:</b> ' +
+          (d.results.map(s => `<a href="/students/${s.roll_no}">${s.name}</a>`).join(', ') || 'none');
+      });
+    }, 120);
+  });
+</script>
+{% endblock %}

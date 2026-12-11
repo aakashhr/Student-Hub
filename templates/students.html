@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% macro sort_link(key, label) -%}
+  {% set nxt = 'desc' if (sort == key and order == 'asc') else 'asc' %}
+  {% set a = dict(args) %}{% set _ = a.update({'sort': key, 'order': nxt}) %}
+  <a class="sort {{ 'on' if sort == key }}" href="{{ url_for('students', **a) }}">{{ label }}{% if sort == key %} {{ '▲' if order == 'asc' else '▼' }}{% endif %}</a>
+{%- endmacro %}
+{% block content %}
+<div class="head-row">
+  <div>
+    <h1>Students</h1>
+    <p class="sub">Search, filter, sort and manage every record. {{ count }} of {{ total_students }} shown.</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a class="btn ghost" href="{{ url_for('export_csv', q=f.get('q',''), department=f.get('department','')) }}">⇩ Export CSV</a>
+    <a class="btn" href="{{ url_for('student_new') }}">＋ Add student</a>
+  </div>
+</div>
+
+<form class="card" method="get" action="{{ url_for('students') }}">
+  <div class="filters">
+    <div><label>Name, roll number, e-mail or city</label><input name="q" value="{{ f.get('q','') }}" placeholder="e.g. pri, 2024CSE012, Mysuru"></div>
+    <div><label>Department</label><select name="department"><option value="">All</option>
+      {% for c in DEPARTMENTS %}<option {{ 'selected' if f.get('department')==c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div><label>Year</label><select name="year"><option value="">All</option>
+      {% for y in [1,2,3,4] %}<option value="{{ y }}" {{ 'selected' if f.get('year')==y|string }}>Year {{ y }}</option>{% endfor %}</select></div>
+    <div><label>Section</label><select name="section"><option value="">All</option>
+      {% for x in 'ABCD' %}<option {{ 'selected' if f.get('section')==x }}>{{ x }}</option>{% endfor %}</select></div>
+    <div><label>Result</label><select name="result"><option value="">All</option>
+      {% for x in ['PASS','FAIL','DETAINED'] %}<option {{ 'selected' if f.get('result')==x }}>{{ x }}</option>{% endfor %}</select></div>
+    <div><label>CGPA from</label><input name="cgpa_min" type="number" step="0.01" min="0" max="10" value="{{ f.get('cgpa_min','') }}"></div>
+    <div><label>to</label><input name="cgpa_max" type="number" step="0.01" min="0" max="10" value="{{ f.get('cgpa_max','') }}"></div>
+  </div>
+  <div class="filters2">
+    <div><label>Sort by</label><select name="sort">{% for k, v in SORT_NAMES.items() %}<option value="{{ k }}" {{ 'selected' if sort==k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Order</label><select name="order"><option value="asc" {{ 'selected' if order=='asc' }}>Ascending</option><option value="desc" {{ 'selected' if order=='desc' }}>Descending</option></select></div>
+    <div><label>Sorting algorithm</label><select name="algo">{% for k, v in ALGO_NAMES.items() %}<option value="{{ k }}" {{ 'selected' if algo==k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div style="display:flex;gap:8px"><button class="btn">Apply</button><a class="btn ghost" href="{{ url_for('students') }}">Clear</a></div>
+  </div>
+</form>
+
+<div class="info-strip">
+  <span>🔎 Search used: <b>{{ info.method }}</b>{% if info.steps %} · {{ info.steps }} steps{% endif %}</span>
+  <span>↕ Sorted with <b>{{ sort_stats.algorithm }}</b> ({{ sort_stats.complexity }}): {{ sort_stats.comparisons }} comparisons, {{ sort_stats.ms }} ms</span>
+</div>
+
+<div class="card" style="padding:0">
+  <div class="table-wrap"><table class="t">
+    <tr>
+      <th>{{ sort_link('roll_no', 'Roll no.') }}</th><th>{{ sort_link('name', 'Name') }}</th>
+      <th>{{ sort_link('department', 'Dept') }}</th><th>{{ sort_link('year', 'Year') }}</th>
+      <th class="num">{{ sort_link('attendance', 'Attendance') }}</th><th class="num">{{ sort_link('percentage', '%') }}</th>
+      <th class="num">{{ sort_link('cgpa', 'CGPA') }}</th><th>Result</th><th></th>
+    </tr>
+    {% for s in rows %}
+    <tr>
+      <td class="mono">{{ s.roll_no }}</td>
+      <td><a href="{{ url_for('student_detail', roll=s.roll_no) }}"><b>{{ s.name }}</b></a><div class="hint">{{ s.email }}</div></td>
+      <td><span class="badge dept">{{ s.department }}</span></td>
+      <td>{{ s.year }}{{ s.section }}</td>
+      <td class="num" style="{{ 'color:var(--bad)' if s.attendance < 75 }}">{{ s.attendance }}%</td>
+      <td class="num">{{ s.percentage }}</td>
+      <td class="num"><b>{{ '%.2f' % s.cgpa }}</b></td>
+      <td><span class="badge {{ s.result }}">{{ s.result }}</span></td>
+      <td><div class="actions">
+        <a class="btn ghost sm" href="{{ url_for('student_edit', roll=s.roll_no) }}">Edit</a>
+        <form method="post" action="{{ url_for('student_delete', roll=s.roll_no) }}" onsubmit="return confirm('Delete {{ s.name }} ({{ s.roll_no }})? You can undo this.')">
+          <button class="btn danger sm">Delete</button></form>
+      </div></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" style="text-align:center;padding:30px" class="hint">No students match these filters.</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+
+{% if pages > 1 %}
+<div class="pager">
+  {% for p in range(1, pages + 1) %}
+    {% set a = dict(args) %}{% set _ = a.update({'page': p}) %}
+    {% if p == page %}<span class="cur">{{ p }}</span>{% else %}<a href="{{ url_for('students', **a) }}">{{ p }}</a>{% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

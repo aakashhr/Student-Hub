@@ -1,0 +1,96 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "python.testing.unittestEnabled": true,
+    "python.testing.unittestArgs": [
+      "-v",
+      "-s",
+      "./tests",
+      "-p",
+      "test_*.py"
+    ],
+    "files.exclude": {
+      "**/__pycache__": true,
+      ".venv": true
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-python.python"
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Run StudentHub web app",
+        "type": "shell",
+        "command": "./run_studenthub.sh",
+        "windows": {
+          "command": ".\\run_studenthub.bat"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "isBackground": true,
+        "group": {
+          "kind": "build",
+          "isDefault": true
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Run tests",
+        "type": "shell",
+        "command": "python3 -m unittest discover -s tests -v",
+        "windows": {
+          "command": ".venv\\Scripts\\python.exe -m unittest discover -s tests -v"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "group": {
+          "kind": "test",
+          "isDefault": true
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Benchmark data structures (10,000 students)",
+        "type": "shell",
+        "command": "python3 scripts/benchmark.py",
+        "windows": {
+          "command": ".venv\\Scripts\\python.exe scripts\\benchmark.py"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Publish to GitHub",
+        "type": "shell",
+        "command": "git add -A && git commit -m 'Update StudentHub' ; git push -u origin main",
+        "windows": {
+          "command": ".\\scripts\\git_publish.bat"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated"
+        },
+        "problemMatcher": []
+      }
+    ]
+  }
+}

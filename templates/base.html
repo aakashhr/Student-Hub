@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}StudentHub{% endblock %} · Student Record Management System</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f3a5f'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='%23f2a541' font-family='Arial' font-weight='700'>S</text></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="{{ url_for('dashboard') }}">
+    <span class="logo">S</span>
+    <span><b>StudentHub</b><small>Record Management System</small></span>
+  </a>
+  {% set ep = request.endpoint %}
+  <nav>
+    <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep=='dashboard' }}"><i>◧</i>Dashboard</a>
+    <a href="{{ url_for('students') }}" class="{{ 'active' if ep in ('students','student_detail','student_edit') }}"><i>☰</i>Students</a>
+    <a href="{{ url_for('student_new') }}" class="{{ 'active' if ep=='student_new' }}"><i>＋</i>Add Student</a>
+    <a href="{{ url_for('ranklist') }}" class="{{ 'active' if ep=='ranklist' }}"><i>★</i>Rank List</a>
+    <a href="{{ url_for('analytics_page') }}" class="{{ 'active' if ep=='analytics_page' }}"><i>▤</i>Exam Analytics</a>
+    <a href="{{ url_for('ds_lab') }}" class="{{ 'active' if ep=='ds_lab' }}"><i>⌬</i>Data Structures Lab</a>
+    <a href="{{ url_for('import_csv') }}" class="{{ 'active' if ep=='import_csv' }}"><i>⇅</i>Import / Export</a>
+    <a href="{{ url_for('about') }}" class="{{ 'active' if ep=='about' }}"><i>ⓘ</i>How it works</a>
+  </nav>
+  <div class="side-foot">
+    <div><b>{{ total_students }}</b> students in the array</div>
+    <form method="post" action="{{ url_for('reset') }}" onsubmit="return confirm('Replace all records with the 150 sample students?')">
+      <button class="link">Reset sample data</button>
+    </form>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menu">☰</button>
+    <div class="search-wrap">
+      <form action="{{ url_for('students') }}" autocomplete="off">
+        <input id="global-search" name="q" placeholder="Search by name or roll number (trie autocomplete)…" value="{{ request.args.get('q','') if ep=='students' else '' }}">
+      </form>
+      <div class="ac-list" id="ac-list"></div>
+    </div>
+    <div class="undo-redo">
+      <form method="post" action="{{ url_for('undo') }}"><button class="btn ghost sm" {{ 'disabled' if not undo_size }} title="Undo stack: {{ undo_size }}">↶ Undo <span class="pill">{{ undo_size }}</span></button></form>
+      <form method="post" action="{{ url_for('redo') }}"><button class="btn ghost sm" {{ 'disabled' if not redo_size }} title="Redo stack: {{ redo_size }}">↷ Redo <span class="pill">{{ redo_size }}</span></button></form>
+    </div>
+  </header>
+
+  <main class="content">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}<button onclick="this.parentElement.remove()">×</button></div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="foot">StudentHub · Student Record Management System · Python, Flask and data structures written from scratch</footer>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

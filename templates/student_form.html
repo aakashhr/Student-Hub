@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add student' if mode == 'new' else 'Edit ' ~ s.name }}{% endblock %}
+{% macro field(name, label, type='text', placeholder='', extra='') -%}
+<div class="field {{ 'has-err' if errors.get(name) }}">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ s.get(name, '') }}" placeholder="{{ placeholder }}" {{ extra|safe }}>
+  {% if errors.get(name) %}<div class="err">{{ errors[name] }}</div>{% endif %}
+</div>
+{%- endmacro %}
+{% macro select(name, label, options) -%}
+<div class="field {{ 'has-err' if errors.get(name) }}">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}">
+    {% for v, t in options %}<option value="{{ v }}" {{ 'selected' if s.get(name)|string == v|string }}>{{ t }}</option>{% endfor %}
+  </select>
+  {% if errors.get(name) %}<div class="err">{{ errors[name] }}</div>{% endif %}
+</div>
+{%- endmacro %}
+{% block content %}
+<div class="head-row">
+  <div>
+    <h1>{{ 'Add a new student' if mode == 'new' else 'Edit ' ~ s.name }}</h1>
+    <p class="sub">{% if mode == 'new' %}The roll number is checked in the hash table (O(1)) before the record is appended to the array.{% else %}Roll number {{ s.roll_no }} cannot change; it is the key of the hash table.{% endif %}</p>
+  </div>
+  {% if mode == 'edit' %}<a class="btn ghost" href="{{ url_for('student_detail', roll=s.roll_no) }}">Cancel</a>{% endif %}
+</div>
+{% if errors %}<div class="flash error">Please fix the {{ errors|length }} highlighted field{{ 's' if errors|length > 1 }}.</div>{% endif %}
+
+<form method="post" class="card" novalidate>
+  <h2>Personal details</h2>
+  <div class="form-grid">
+    {% if mode == 'new' %}{{ field('roll_no', 'Roll number', placeholder='2026CSE043', extra='style="text-transform:uppercase"') }}
+    {% else %}<div class="field"><label>Roll number</label><input value="{{ s.roll_no }}" disabled></div>{% endif %}
+    {{ field('name', 'Full name', placeholder='Sarvambh S') }}
+    {{ select('gender', 'Gender', [('Male','Male'),('Female','Female'),('Other','Other')]) }}
+    {{ field('dob', 'Date of birth', type='date') }}
+    {{ field('email', 'E-mail', type='email', placeholder='name@alliance.edu.in') }}
+    {{ field('phone', 'Phone (10 digits)', placeholder='9876543210', extra='inputmode="numeric" maxlength="13"') }}
+    {{ field('city', 'City', placeholder='Bengaluru') }}
+  </div>
+  <h2 class="mt">Academic details</h2>
+  <div class="form-grid">
+    {{ select('department', 'Department', DEPARTMENTS.items()|list) }}
+    {{ select('year', 'Year', [(1,'1st year'),(2,'2nd year'),(3,'3rd year'),(4,'4th year')]) }}
+    {{ select('section', 'Section', [('A','A'),('B','B'),('C','C'),('D','D')]) }}
+    {{ field('attendance', 'Attendance %', type='number', placeholder='86.5', extra='step="0.1" min="0" max="100"') }}
+  </div>
+  <h2 class="mt">Marks (out of 100) <span class="hint" id="subj-note">· subjects change with the department</span></h2>
+  <div class="marks-grid" id="marks">
+    {% set dept = s.get('department') if s.get('department') in SUBJECTS else 'CSE' %}
+    {% for subj, cr in SUBJECTS[dept] %}
+    {% set key = 'marks.' ~ subj %}
+    <div class="field {{ 'has-err' if errors.get(key) }}">
+      <label>{{ subj }} <span class="hint">({{ cr }} cr)</span></label>
+      <input name="mark_{{ loop.index0 }}" type="number" min="0" max="100" step="0.5" value="{{ (s.get('marks') or {}).get(subj, '') }}">
+      {% if errors.get(key) %}<div class="err">{{ errors[key] }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div style="display:flex;gap:10px;margin-top:10px">
+    <button class="btn">{{ 'Add student' if mode == 'new' else 'Save changes' }}</button>
+    <a class="btn ghost" href="{{ url_for('students') }}">Back to list</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  const SUBJECTS = {{ SUBJECTS|tojson }};
+  const deptSel = document.getElementById('department');
+  deptSel.addEventListener('change', () => {
+    const box = document.getElementById('marks');
+    const old = [...box.querySelectorAll('input')].map(i => i.value);
+    box.innerHTML = SUBJECTS[deptSel.value].map(([s, cr], i) =>
+      `<div class="field"><label>${s} <span class="hint">(${cr} cr)</span></label>
+       <input name="mark_${i}" type="number" min="0" max="100" step="0.5" value="${old[i] || ''}"></div>`).join('');
+  });
+</script>
+{% endblock %}
